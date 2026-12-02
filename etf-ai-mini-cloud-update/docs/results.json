@@ -1,0 +1,15 @@
+{
+  "project": "ETF 入門小助手",
+  "data_notice": "「歷史實測」依 2026-10-19 PowerShell 截圖人工轉錄；「最新三題實測」只在 GitHub Actions 或本機實際呼叫 Ollama 成功後寫入。示例文字與查核說明不算模型實測。",
+  "historical_run": {
+    "title": "2026-10-19 歷史實測（含錯誤；截圖轉錄）",
+    "model": "qwen2.5:0.5b",
+    "date": "2026-10-19",
+    "origin": "依使用者提供的真實 PowerShell 執行截圖人工轉錄；不是這次重新執行的輸出",
+    "prompt": "請用繁體中文列出 3 點，讓初學者快速理解 ETF 是什麼、優點及風險。每點不超過 35 字。",
+    "answer": "1. ETF 是一種股票市場投資工具，讓投資者可以在不同的交易所間選擇不同的標的。\n2. 由於基金公司為持有人提供交易和投資管理的平台，所以 ETF 不會直接進行股票交易。\n3. 通過分散投資，ETF 降低了風險，但可能不能完全避免市場的系統性風險。"
+  },
+  "current_runs": [],
+  "updated_at": null,
+  "execution_environment": null
+}
