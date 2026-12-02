@@ -3,73 +3,136 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="使用 Python、uv 和 Ollama 製作的 ETF 入門小助手。">
-  <title>ETF 入門小助手 | Python × Ollama</title>
+  <meta name="description" content="ETF 入門小助手：Python / Ollama 串流實測與錯誤查核。">
+  <title>ETF 入門小助手｜3 題串流實測與查核</title>
   <style>
-    :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b2c3c; background: #f5f8fb; }
+    :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b2d3e; background:#f3f7fa; }
     * { box-sizing: border-box; }
-    body { margin: 0; line-height: 1.75; }
-    .wrap { max-width: 850px; margin: auto; padding: 48px 22px 80px; }
-    .hero { padding: 42px; border-radius: 22px; background: #173b56; color: white; }
-    .tag { display: inline-block; border: 1px solid #8eaebe; padding: 4px 12px; border-radius: 30px; font-size: 13px; margin-bottom: 12px; }
-    h1 { font-size: clamp(29px, 5vw, 42px); line-height: 1.2; margin: 7px 0 12px; }
-    h2 { font-size: 23px; margin: 0 0 12px; }
-    p { margin: 8px 0; }
-    .hero p { color: #deebf3; }
-    .card { background: white; border: 1px solid #e5ebf0; padding: 28px 30px; border-radius: 18px; margin-top: 20px; box-shadow: 0 7px 25px rgba(16, 42, 70, .035); }
-    code { background: #edf2f6; border-radius: 5px; padding: 2px 5px; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 10px; padding: 18px; color: #eaf7ff; background: #102938; line-height: 1.75; }
-    pre code { background: transparent; padding: 0; }
-    .result { min-height: 90px; white-space: pre-wrap; border-left: 4px solid #24837f; padding: 15px 18px; background: #f1faf8; border-radius: 0 10px 10px 0; }
-    .muted { color: #5e6b78; font-size: 14px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-    .chips span { color: #cde6ee; border: 1px solid #507187; border-radius: 30px; padding: 2px 12px; font-size: 13px; }
-    footer { color: #647283; font-size: 13px; text-align: center; margin-top: 24px; }
-    @media (max-width: 600px) { .hero { padding: 26px; } .card { padding: 22px; } }
+    body { margin:0; line-height:1.75; }
+    a { color:#116b88; }
+    .wrap { max-width:880px; padding:40px 22px 75px; margin:0 auto; }
+    .hero { background:#163a55; color:#fff; padding:42px; border-radius:22px; }
+    h1 { font-size:clamp(29px, 5vw, 43px); line-height:1.25; margin:9px 0 12px; }
+    h2 { font-size:23px; margin:0 0 14px; }
+    h3 { font-size:18px; margin:0 0 8px; }
+    p { margin:9px 0; }
+    .tag,.pill { display:inline-block; border-radius:30px; padding:2px 11px; font-size:13px; }
+    .tag { border:1px solid #85a7be; }
+    .pill { color:#144d58; background:#d9f2ec; font-weight:700; }
+    .pill.warn { color:#76530d; background:#fff1d4; }
+    .hero p { color:#e0eff8; }
+    .chips { margin-top:17px; display:flex; flex-wrap:wrap; gap:8px; }
+    .chips span { border:1px solid #67859b; padding:2px 12px; border-radius:20px; font-size:13px; }
+    .card { background:#fff; padding:27px 31px; border:1px solid #dfe8ef; border-radius:18px; margin-top:20px; box-shadow:0 7px 22px rgba(11,43,62,.03); }
+    .muted { color:#5c6f7e; font-size:14px; }
+    .callout { padding:13px 16px; margin:14px 0; border-left:4px solid #2d7d80; border-radius:0 9px 9px 0; background:#edf8f6; }
+    .callout.warn { border-color:#cf8c1d; background:#fff7e8; }
+    code { background:#ebf1f5; padding:2px 5px; border-radius:5px; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#102d3e; color:#f3f9fc; border-radius:10px; padding:17px; line-height:1.65; }
+    pre code { background:transparent; padding:0; }
+    .original { color:#182f3d; border:1px solid #dae8ed; background:#f7fbfd; }
+    .case { border-top:1px solid #dce6ec; padding:19px 0 5px; }
+    .case:first-child { border-top:0; }
+    .casehead { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-bottom:5px; }
+    .casehead h3 { margin:0; }
+    .meta { font-size:13px; color:#506674; }
+    ol { padding-left:22px; }
+    li { margin:7px 0; }
+    footer { color:#637583; font-size:13px; text-align:center; padding-top:25px; }
+    @media(max-width:600px){ .wrap{padding:15px 12px 42px;} .hero{padding:28px 24px;} .card{padding:22px 20px;} }
   </style>
 </head>
 <body>
   <main class="wrap">
     <header class="hero">
-      <span class="tag">MINI LLM PROJECT</span>
+      <span class="tag">MINI LLM PROJECT · REVISED</span>
       <h1>ETF 入門小助手</h1>
-      <p>一個 Python 小程式，呼叫本機 AI 模型，讓初學者用三點快速認識 ETF。</p>
-      <div class="chips"><span>Python + uv</span><span>Ollama</span><span>串流輸出 Streaming</span><span>GitHub Pages</span></div>
+      <p>用 Python 串流呼叫 Ollama，展示三題真實輸出，並區分模型原文與事實查核。</p>
+      <div class="chips"><span>Python + uv</span><span>Ollama · qwen2.5:0.5b</span><span>Streaming</span><span>GitHub Actions / Pages</span></div>
     </header>
 
     <section class="card">
       <h2>01 / 做了什麼？</h2>
-      <p>程式向本地 Ollama 的 <code>/api/generate</code> 送出 ETF 入門問題，設定 <code>stream: true</code>，收到片段就即時印到終端機，最後儲存至 <code>docs/result.txt</code>。</p>
-      <p class="muted">主題：ETF 基本概念、優點與投資風險。此作品是學習示範，不提供個別投資建議。</p>
+      <p>程式使用 Python 向 Ollama <code>/api/generate</code> 發送 <strong>3 個不同問題</strong>，並設定 <code>stream: true</code>。模型回傳一段就立即印出，結束後將<strong>模型原始文字</strong>與問題、時間、模型名稱存到 <code>docs/results.json</code>。</p>
+      <p class="muted">題目依序涵蓋 ETF 定義與交易、分散投資限制、ETF 市價與淨值。此作品只做課程展示，不提供個人化投資建議。</p>
     </section>
 
     <section class="card">
       <h2>02 / 怎麼執行？</h2>
-      <p>先安裝 <a href="https://docs.astral.sh/uv/">uv</a> 與 <a href="https://ollama.com/download">Ollama</a>，確保 Ollama 正在執行，然後於專案資料夾輸入：</p>
+      <p>本作品可由 GitHub Actions 自動在雲端安裝 Ollama、uv，執行 3 題測試後部署網站；不必在自己的 Windows 電腦執行。若要在本機重現，可先安裝 <a href="https://docs.astral.sh/uv/">uv</a> 和 <a href="https://ollama.com/download">Ollama</a>，在專案資料夾輸入：</p>
       <pre><code>ollama pull qwen2.5:0.5b
 uv run main.py</code></pre>
-      <p class="muted">無需 API Key，模型約 398 MB。若尚未安裝 uv，請見 README。</p>
+      <p class="muted">GitHub Actions 在 Ubuntu runner 中執行 <code>uv run main.py</code>，將真實輸出寫入 <code>docs/results.json</code> 與 <code>docs/result.txt</code>，再部署到 Pages。可能同時將結果提交至程式庫；如提交權限受限，網頁仍使用部署時生成的結果。</p>
     </section>
 
     <section class="card">
-      <h2>03 / 執行結果</h2>
-      <p class="muted">下方內容讀取 <code>docs/result.txt</code>；初次上傳時顯示尚未執行提示。執行程式並推送最新結果後，網站會更新。</p>
-      <div class="result" id="result" aria-live="polite">讀取結果中⋯</div>
-      <p class="muted">輸出示意（非本次模型實測）：ETF 是一籃子資產的基金；優點是分散投資；風險是仍可能虧損。</p>
+      <h2>03 / 執行結果（區分真實輸出／查核）</h2>
+      <p class="muted">資料來源：儲存在本儲存庫的 <a href="./results.json">docs/results.json</a>。下方的「模型原始回答」保留原文，並不代表內容一定正確；查核文字另列於後，不計入模型實測數量。</p>
+      <div id="summary" class="callout" role="status">正在載入實測資料……</div>
+      <div id="cases"></div>
+      <div id="historical"></div>
+      <div class="callout warn">
+        <strong>原先案例的錯誤與修正（非 AI 模型輸出）</strong>
+        <ol>
+          <li>ETF 的正確核心定義是「在交易所掛牌買賣的基金」，不是一定能在不同交易所間選標的。</li>
+          <li>先前模型說「ETF 不會直接進行股票交易」並不正確。投資人可以買賣 ETF 受益憑證，而股票型 ETF 的投資組合也可能持有及交易股票；兩者不可混淆。</li>
+          <li>分散投資可能減少個別標的風險，但不保證避免虧損；單一產業 ETF 也可能有集中風險。</li>
+        </ol>
+        <p class="muted">查核參考：<a href="https://www.twse.com.tw/zh/products/securities/etf/overview/introduction.html">臺灣證券交易所 ETF 總覽</a>、<a href="https://investoredu.twse.com.tw/Pages/TWSE_InvestmentEntry2_6.aspx?ID=2">臺灣證交所 ETF 投資風險</a>、<a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-24">美國 SEC 投資人教育：ETF</a>。</p>
+      </div>
     </section>
 
     <section class="card">
       <h2>04 / AI 使用說明</h2>
-      <p>本作品使用 AI 協助規劃與撰寫範例程式、說明文件和作品頁。實際內容生成由本機 Ollama 的 <code>qwen2.5:0.5b</code> 執行，透過串流回傳。模型可能出錯，ETF 說明應自行查證。</p>
-      <p>網頁只展示已提交的文字檔，不會直接連線到使用者電腦上的 Ollama，也不會在 GitHub Actions 裡執行模型。</p>
+      <p>AI 協助撰寫初版 Python 程式、網站及修正建議；真正的模型回答由 GitHub Actions 雲端執行或使用者本機的 Ollama <code>qwen2.5:0.5b</code> 產生，程式透過串流 API 逐段接收。</p>
+      <p><strong>資料標示原則：</strong>「最新三題實測」表示程式在標示的執行環境中真正生成的模型輸出；「歷史實測（截圖轉錄）」表示以前真的跑過、但文字由截圖轉錄；「資料查核與修正」是另行整理的說明，不是 LLM 原始答案。任何模型輸出都可能不正確。</p>
+      <p class="muted">GitHub Actions 會先在雲端安裝 Ollama、以 CPU 執行模型生成 3 筆原始回答，再發布網站。模型內容未經人工修飾，查核文字另列，並不冒充原始回答。</p>
     </section>
-    <footer>Built with Python · uv · Ollama · GitHub Actions / Pages</footer>
+    <footer>Python · uv · Ollama · GitHub Actions / Pages ｜結果透明標示</footer>
   </main>
   <script>
-    fetch('result.txt')
-      .then(response => { if (!response.ok) throw new Error('找不到結果檔案'); return response.text(); })
-      .then(text => { document.getElementById('result').textContent = text.trim() || '目前沒有結果'; })
-      .catch(() => { document.getElementById('result').textContent = '讀取失敗；請透過 GitHub Pages 網址開啟本站。'; });
+    const summary = document.getElementById('summary');
+    const cases = document.getElementById('cases');
+    const historical = document.getElementById('historical');
+
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      if (className) node.className = className;
+      return node;
+    }
+    function addCase(where, entry, badge, isHistory) {
+      const section = el('article', null, 'case');
+      const head = el('div', null, 'casehead');
+      head.append(el('h3', entry.title || '測試'));
+      head.append(el('span', badge, isHistory ? 'pill warn' : 'pill'));
+      section.append(head);
+      const meta = [entry.model || '', entry.generated_at || entry.date || '', entry.origin || ''].filter(Boolean).join(' ｜ ');
+      section.append(el('p', meta, 'meta'));
+      section.append(el('p', '問題：' + (entry.prompt || '(未提供)')));
+      section.append(el('p', '模型原始回答（保持文字原貌）：'));
+      const original = el('pre', null, 'original');
+      original.append(el('code', entry.answer || '（沒有回答）'));
+      section.append(original);
+      where.append(section);
+    }
+    fetch('./results.json', {cache:'no-store'})
+      .then(r => { if (!r.ok) throw new Error('找不到 results.json'); return r.json(); })
+      .then(data => {
+        const items = Array.isArray(data.current_runs) ? data.current_runs : [];
+        if (items.length > 0) {
+          summary.textContent = '最新三題實測：' + items.length + ' 筆（每筆為不同問題、原文未修正）。執行環境：' + (data.execution_environment || '未記錄') + '。' + (data.updated_at ? ' 最後執行：' + data.updated_at : '');
+          items.forEach(item => addCase(cases, item, '最新三題實測 · 原文', false));
+        } else {
+          summary.className = 'callout warn';
+          summary.textContent = '目前尚無新版三題實測。此資料是待部署的初始範本，只有一筆以前真實執行的截圖轉錄（含錯誤）。請到 Actions 執行雲端生成與部署 workflow；不能把範本當成已完成三題。';
+        }
+        if (data.historical_run) {
+          historical.append(el('h3', '歷史案例保留：用於錯誤分析，不計入新版三題'));
+          addCase(historical, data.historical_run, '歷史實測 · 截圖轉錄 · 有錯誤', true);
+        }
+      })
+      .catch(err => { summary.className = 'callout warn'; summary.textContent = '實測資料載入失敗：' + err.message; });
   </script>
 </body>
 </html>
