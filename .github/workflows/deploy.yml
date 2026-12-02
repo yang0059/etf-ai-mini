@@ -1,5 +1,4 @@
-
-name: Deploy GitHub Pages
+name: Run Ollama tests and Deploy Pages
 
 on:
   push:
@@ -7,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -16,23 +15,84 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  test-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
+      - name: Check out files
         uses: actions/checkout@v4
 
-      - name: Setup Pages
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Install Ollama on GitHub runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+            nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 < /dev/null &
+          fi
+          for i in {1..45}; do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen2.5:0.5b
+
+      - name: Generate three real LLM responses
+        shell: bash
+        run: |
+          uv run --python 3.12 main.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path('docs/results.json').read_text(encoding='utf-8'))
+          runs = data.get('current_runs', [])
+          assert len(runs) == 3, f'Expected 3 real runs, got {len(runs)}'
+          assert all(r.get('answer', '').strip() and r.get('prompt') for r in runs)
+          assert data.get('execution_environment') == 'GitHub Actions (Ubuntu, CPU)'
+          print('Verified 3 real streamed responses from Ollama.')
+          PY
+
+      - name: Archive results in Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: ollama-real-output
+          path: |
+            docs/results.json
+            docs/result.txt
+
+      - name: Save real results back to repository
+        continue-on-error: true
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/results.json docs/result.txt
+          if ! git diff --cached --quiet; then
+            git commit -m 'Save real Ollama results [skip ci]'
+            git push origin HEAD:main
+          fi
+
+      - name: Set up GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload website
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload static website
+        uses: actions/upload-pages-artifact@v4
         with:
-          path: ./docs
+          path: docs
 
-      - name: Deploy
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
